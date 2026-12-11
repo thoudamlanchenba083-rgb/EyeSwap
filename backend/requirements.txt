@@ -4,3 +4,7 @@ django-cors-headers>=4.7,<5
 python-decouple==3.8
 djangorestframework-simplejwt>=5.5,<5.6
 Pillow>=11,<12
+gunicorn>=23,<24
+whitenoise>=6.9,<7
+dj-database-url>=3,<4
+psycopg[binary]>=3.2,<4
