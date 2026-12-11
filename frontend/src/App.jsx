@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import api, { errorText } from './api'
 import { useAuth } from './auth'
@@ -8,7 +8,7 @@ import Matches from './matches'
 import Requests from './requests'
 import { Chat, Inbox, useChats } from './chat'
 import Alerts, { useNotifications } from './alerts'
-import { AddListing, ListingDetail, MyListings } from './listings'
+import { AddListing, ListingDetail, MyListings, SAFETY } from './listings'
 
 function Login() {
   const { user, login } = useAuth()
@@ -107,32 +107,78 @@ function Profile() {
   )
 }
 
+function Badge({ n }) {
+  return n > 0 ? <span className="badge" aria-label={`${n} new`}>{n}</span> : null
+}
+
+const Logo = () => (
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="9" cy="19" r="5.5" /><circle cx="23" cy="19" r="5.5" />
+    <path d="M14.5 18.5c1-1 2-1 3 0M3.5 17.5 5 10M28.5 17.5 27 10" />
+  </svg>
+)
+
 export default function App() {
   const { user, loading, logout } = useAuth()
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
   const alerts = useNotifications(Boolean(user)).data?.filter((n) => !n.read).length
   const unread = useChats(Boolean(user)).data?.reduce((n, c) => n + c.unread, 0)
-  if (loading) return <main>Loading…</main>
+  useEffect(() => setOpen(false), [pathname])
+  if (loading) return <main className="center">Loading…</main>
 
   return (
-    <main>
-      <h1>GlassSwap</h1>
-      <nav>
-        {user ? <><Link to="/">Browse</Link> <Link to="/profile">Profile</Link> <Link to="/matches">My matches</Link> <Link to="/requests">Requests</Link> <Link to="/chat">Messages{user && unread > 0 && ` (${unread})`}</Link> <Link to="/alerts" aria-label="Notifications">🔔{user && alerts > 0 && ` ${alerts}`}</Link> <Link to="/add">Add listing</Link> <Link to="/mine">My listings</Link> <button onClick={logout}>Log out</button></> : <><Link to="/">Browse</Link> <Link to="/login">Log in</Link> <Link to="/register">Register</Link></>}
-      </nav>
-      <Routes>
-        <Route path="/" element={<Browse />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/alerts" element={user ? <Alerts /> : <Navigate to="/login" />} />
-        <Route path="/chat" element={user ? <Inbox /> : <Navigate to="/login" />} />
-        <Route path="/chat/:id" element={user ? <Chat /> : <Navigate to="/login" />} />
-        <Route path="/requests" element={user ? <Requests /> : <Navigate to="/login" />} />
-        <Route path="/matches" element={user ? <Matches /> : <Navigate to="/login" />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/add" element={user ? <AddListing /> : <Navigate to="/login" />} />
-        <Route path="/mine" element={user ? <MyListings /> : <Navigate to="/login" />} />
-        <Route path="/listings/:id" element={<ListingDetail />} />
-      </Routes>
-    </main>
+    <div className="app">
+      <header className="site-header">
+        <div className="bar">
+          <Link to="/" className="brand"><Logo />GlassSwap</Link>
+          <button type="button" className="nav-btn menu-toggle" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(!open)}>
+            {open ? 'Close' : 'Menu'}
+          </button>
+          <nav id="site-nav" aria-label="Main" className={open ? 'open' : ''}>
+            <NavLink to="/" end>Browse</NavLink>
+            {user ? (
+              <>
+                <NavLink to="/matches">My matches</NavLink>
+                <NavLink to="/requests">Requests</NavLink>
+                <NavLink to="/chat">Messages<Badge n={unread} /></NavLink>
+                <NavLink to="/alerts">Alerts<Badge n={alerts} /></NavLink>
+                <NavLink to="/mine">My listings</NavLink>
+                <NavLink to="/profile">Profile</NavLink>
+                <NavLink to="/add" className="cta">Add listing</NavLink>
+                <button type="button" className="nav-btn" onClick={logout}>Log out</button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login">Log in</NavLink>
+                <NavLink to="/register" className="cta">Register</NavLink>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<Browse />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/alerts" element={user ? <Alerts /> : <Navigate to="/login" />} />
+          <Route path="/chat" element={user ? <Inbox /> : <Navigate to="/login" />} />
+          <Route path="/chat/:id" element={user ? <Chat /> : <Navigate to="/login" />} />
+          <Route path="/requests" element={user ? <Requests /> : <Navigate to="/login" />} />
+          <Route path="/matches" element={user ? <Matches /> : <Navigate to="/login" />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/add" element={user ? <AddListing /> : <Navigate to="/login" />} />
+          <Route path="/mine" element={user ? <MyListings /> : <Navigate to="/login" />} />
+          <Route path="/listings/:id" element={<ListingDetail />} />
+        </Routes>
+      </main>
+      <footer className="site-footer">
+        <div>
+          <p><strong>Safety note.</strong> {SAFETY}</p>
+          <p>GlassSwap: exchange, buy or donate second-hand spectacles, matched by prescription and location.</p>
+        </div>
+      </footer>
+    </div>
   )
 }
